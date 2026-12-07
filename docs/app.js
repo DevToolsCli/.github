@@ -3,7 +3,7 @@ const CONFIG = {
   excludedRepos: new Set(['.github']),
   includeArchived: false,
   includeForks: false,
-  cacheKey: 'devtoolscli_org_repos_cache_v1',
+  cacheKey: 'devtoolscli_org_repos_cache_v2',
   // Tiempo de expiración del caché en localStorage (15 minutos)
   cacheTtlMs: 15 * 60 * 1000,
 };
@@ -115,13 +115,37 @@ function getNextPageUrl(linkHeader) {
   return null;
 }
 
+function resolvePagesUrl(repo) {
+  const homepage = sanitizeUrl(repo.homepage);
+  if (homepage) return homepage;
+
+  if (repo.has_pages) {
+    const owner = (repo.owner?.login || CONFIG.org).toLowerCase();
+    const repoName = String(repo.name || '').trim();
+    if (!repoName) return null;
+
+    if (repoName.toLowerCase() === `${owner}.github.io`) {
+      return `https://${owner}.github.io/`;
+    }
+    return `https://${owner}.github.io/${encodeURIComponent(repoName)}/`;
+  }
+
+  return null;
+}
+
 function normalizeRepo(repo) {
+  const homepage = sanitizeUrl(repo.homepage);
+  const pagesUrl = resolvePagesUrl(repo);
+
   return {
     id: repo.id,
     name: repo.name,
     description: (repo.description || '').trim(),
     htmlUrl: repo.html_url,
-    homepage: sanitizeUrl(repo.homepage),
+    homepage,
+    hasPages: Boolean(repo.has_pages),
+    pagesUrl,
+    private: Boolean(repo.private),
     language: repo.language || null,
     topics: Array.isArray(repo.topics) ? repo.topics : [],
     stars: Number(repo.stargazers_count) || 0,
@@ -187,6 +211,7 @@ async function fetchOrgReposFromGitHub() {
   return allRepos
     .map(normalizeRepo)
     .filter((repo) => {
+      if (repo.private) return false;
       if (CONFIG.excludedRepos.has(repo.name)) return false;
       if (!CONFIG.includeArchived && repo.archived) return false;
       if (!CONFIG.includeForks && repo.fork) return false;
@@ -364,8 +389,10 @@ function createRepoCard(repo) {
   const title = document.createElement('h2');
   title.className = 'card__title';
 
+  const pageUrl = repo.pagesUrl || repo.homepage;
+
   const titleLink = document.createElement('a');
-  titleLink.href = repo.homepage || repo.htmlUrl;
+  titleLink.href = pageUrl || repo.htmlUrl;
   titleLink.target = '_blank';
   titleLink.rel = 'noopener noreferrer';
   titleLink.textContent = repo.name;
@@ -405,7 +432,7 @@ function createRepoCard(repo) {
 
     const dot = document.createElement('span');
     dot.className = 'lang-dot';
-    dot.style.backgroundColor = LANGUAGE_COLORS[repo.language] || '#18d8f0';
+    dot.style.backgroundColor = LANGUAGE_COLORS[repo.language] || '#0f6cbd';
 
     const label = document.createElement('span');
     label.textContent = repo.language;
@@ -432,9 +459,9 @@ function createRepoCard(repo) {
   const actions = document.createElement('div');
   actions.className = 'card__actions';
 
-  if (repo.homepage) {
+  if (pageUrl) {
     const docsLink = document.createElement('a');
-    docsLink.href = repo.homepage;
+    docsLink.href = pageUrl;
     docsLink.target = '_blank';
     docsLink.rel = 'noopener noreferrer';
     docsLink.className = 'btn btn--primary';
@@ -446,7 +473,7 @@ function createRepoCard(repo) {
   repoLink.href = repo.htmlUrl;
   repoLink.target = '_blank';
   repoLink.rel = 'noopener noreferrer';
-  repoLink.className = repo.homepage ? 'btn btn--secondary' : 'btn btn--primary';
+  repoLink.className = pageUrl ? 'btn btn--secondary' : 'btn btn--primary';
   repoLink.textContent = 'Repositorio';
   actions.appendChild(repoLink);
 
