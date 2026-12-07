@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevTools CLI — Catálogo de herramientas</title>
+  <meta
+    name="description"
+    content="Directorio oficial y actualizado de herramientas CLI y utilidades de desarrollo de la organización DevToolsCli."
+  />
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar__inner">
+      <div class="topbar__left">
+        <a href="./" class="brand" aria-label="DevTools CLI inicio">
+          <img src="./assets/favicon.svg" alt="" class="brand__icon" width="24" height="24" />
+          <span class="brand__name">DevTools CLI</span>
+        </a>
+        <span class="topbar__divider" aria-hidden="true"></span>
+        <span class="topbar__section">Herramientas de desarrollo</span>
+      </div>
+
+      <nav class="topbar__actions" aria-label="Enlaces principales">
+        <button
+          type="button"
+          id="theme-toggle"
+          class="btn btn--quiet"
+          aria-label="Cambiar tema de color"
+          title="Cambiar tema claro/oscuro"
+        >
+          <span id="theme-toggle-label">Tema oscuro</span>
+        </button>
+        <a
+          href="https://github.com/DevToolsCli"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn--secondary"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.59.24 2.76.12 3.05.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
+          </svg>
+          Organización
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero-band">
+    <div class="container hero">
+      <p class="hero__eyebrow">DevToolsCli · Directorio de utilidades</p>
+      <h1 class="hero__title">Herramientas para flujos de desarrollo</h1>
+      <p class="hero__subtitle">
+        Colección centralizada de utilidades de línea de comandos y automatización de la
+        organización <code>DevToolsCli</code>. El listado se sincroniza automáticamente con
+        GitHub y se conserva temporalmente en el navegador para mantener una carga rápida y estable.
+      </p>
+
+      <div class="metrics" id="stats" aria-label="Resumen de la organización" aria-live="polite">
+        <div class="metric">
+          <span class="metric__label">Herramientas publicadas</span>
+          <span class="metric__value" id="stat-tools">—</span>
+          <span class="metric__hint">Repositorios activos</span>
+        </div>
+        <div class="metric">
+          <span class="metric__label">Lenguajes principales</span>
+          <span class="metric__value" id="stat-languages">—</span>
+          <span class="metric__hint">Ecosistemas en uso</span>
+        </div>
+        <div class="metric">
+          <span class="metric__label">Estrellas totales</span>
+          <span class="metric__value" id="stat-stars">—</span>
+          <span class="metric__hint">Valoración en GitHub</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="container main-content">
+    <section class="toolbar" aria-label="Búsqueda, filtros y estado de sincronización">
+      <div class="toolbar__controls">
+        <label class="search" for="search-input">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="m20 20-3.5-3.5" stroke-linecap="round"/>
+          </svg>
+          <input
+            id="search-input"
+            type="search"
+            placeholder="Filtrar por nombre, descripción o etiqueta"
+            autocomplete="off"
+          />
+        </label>
+
+        <div class="toolbar__selects">
+          <select id="language-filter" class="select" aria-label="Filtrar por lenguaje">
+            <option value="all">Todos los lenguajes</option>
+          </select>
+
+          <select id="sort-select" class="select" aria-label="Ordenar herramientas">
+            <option value="pushed">Actualización reciente</option>
+            <option value="stars">Más estrellas</option>
+            <option value="name">Orden alfabético (A–Z)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="toolbar__status">
+        <div class="status-info" id="cache-status" aria-live="polite">
+          Cargando catálogo desde GitHub...
+        </div>
+        <button
+          type="button"
+          id="refresh-btn"
+          class="btn btn--quiet"
+          title="Consultar nuevamente la API de GitHub e ignorar la caché local"
+        >
+          <svg class="refresh-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" stroke-linecap="round"/>
+            <path d="M21 3v6h-6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Actualizar
+        </button>
+      </div>
+    </section>
+
+    <div id="notice" class="notice" role="status" hidden></div>
+
+    <section aria-label="Listado de herramientas">
+      <div id="tools-grid" class="grid" aria-live="polite">
+        <article class="card card--skeleton" aria-hidden="true"></article>
+        <article class="card card--skeleton" aria-hidden="true"></article>
+        <article class="card card--skeleton" aria-hidden="true"></article>
+      </div>
+
+      <div id="empty-state" class="empty-state" hidden>
+        <p class="empty-state__title">No hay resultados para los criterios actuales</p>
+        <p class="empty-state__desc">Ajusta el texto de búsqueda o restablece el filtro de lenguaje.</p>
+        <button type="button" id="clear-filters-btn" class="btn btn--secondary">Restablecer filtros</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <p><strong>DevTools CLI</strong> · Simplifying Development Workflows</p>
+      <p class="footer__meta">
+        Sincronizado mediante
+        <a href="https://docs.github.com/rest/repos/repos#list-organization-repositories" target="_blank" rel="noopener noreferrer">
+          GitHub REST API
+        </a>
+        · Caché local en navegador (<code>localStorage</code>)
+      </p>
+    </div>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
