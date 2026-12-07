@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./banner.png" alt="DevTools CLI Banner" width="100%" />
+  <img src="./banner.jpeg" alt="DevTools CLI Banner" width="100%" />
 </p>
 
 ## 🛠️ Acerca de DevToolsCli
