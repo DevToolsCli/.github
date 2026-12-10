@@ -1,0 +1,66 @@
+name: Sync Organization Catalog
+
+on:
+  schedule:
+    # Se ejecuta 2 veces al día (06:00 y 18:00 UTC)
+    - cron: '0 6,18 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-catalog-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sync-catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Sync repos.json and profile README with safe push retry
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_ORG: DevToolsCli
+        run: |
+          set -euo pipefail
+
+          BRANCH="${GITHUB_REF_NAME:-main}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          for attempt in 1 2 3; do
+            echo "=== Sincronización intento ${attempt}/3 ==="
+            git fetch origin "$BRANCH"
+            git reset --hard "origin/$BRANCH"
+
+            node scripts/sync-catalog.mjs
+
+            if git diff --quiet -- docs/repos.json profile/README.md && [ -z "$(git ls-files --others --exclude-standard -- docs/repos.json profile/README.md)" ]; then
+              echo "Sin cambios detectados en docs/repos.json ni profile/README.md."
+              exit 0
+            fi
+
+            git add -- docs/repos.json profile/README.md
+            git commit -m "chore: sync catalog repos.json and profile README"
+
+            if git push origin "HEAD:${BRANCH}"; then
+              echo "Push exitoso en el intento ${attempt}."
+              exit 0
+            fi
+
+            echo "Push rechazado porque origin/${BRANCH} cambió durante la ejecución. Reintentando sobre el último commit remoto..."
+            sleep $((attempt * 2))
+          done
+
+          echo "Error: no se pudo completar el push después de 3 intentos."
+          exit 1

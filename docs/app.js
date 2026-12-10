@@ -1,11 +1,6 @@
 const CONFIG = {
   org: 'DevToolsCli',
-  excludedRepos: new Set(['.github']),
-  includeArchived: false,
-  includeForks: false,
-  cacheKey: 'devtoolscli_org_repos_cache_v2',
-  // Tiempo de expiración del caché en localStorage (15 minutos)
-  cacheTtlMs: 15 * 60 * 1000,
+  dataUrl: './repos.json',
 };
 
 const LANGUAGE_COLORS = {
@@ -48,116 +43,16 @@ const dom = {
 
 const state = {
   repos: [],
-  source: null, // 'cache' | 'network' | 'stale-cache'
-  cachedAt: null,
-  expiresAt: null,
+  generatedAt: null,
+  loaded: false,
   search: '',
   language: 'all',
   sort: 'pushed',
 };
 
 /* ============================================================================
- * Caché en localStorage con expiración (TTL, similar a una cookie con Max-Age)
+ * Carga del catálogo estático generado por GitHub Actions (./repos.json)
  * ============================================================================ */
-
-function readCache() {
-  try {
-    const raw = localStorage.getItem(CONFIG.cacheKey);
-    if (!raw) return null;
-
-    const parsed = JSON.parse(raw);
-    if (
-      !parsed ||
-      !Array.isArray(parsed.data) ||
-      typeof parsed.expiresAt !== 'number' ||
-      typeof parsed.cachedAt !== 'number'
-    ) {
-      localStorage.removeItem(CONFIG.cacheKey);
-      return null;
-    }
-
-    return {
-      ...parsed,
-      expired: Date.now() >= parsed.expiresAt,
-    };
-  } catch {
-    return null;
-  }
-}
-
-function writeCache(data) {
-  const cachedAt = Date.now();
-  const expiresAt = cachedAt + CONFIG.cacheTtlMs;
-
-  try {
-    localStorage.setItem(
-      CONFIG.cacheKey,
-      JSON.stringify({ data, cachedAt, expiresAt })
-    );
-  } catch {
-    // Si localStorage está lleno o deshabilitado (modo privado estricto), continuamos sin error.
-  }
-
-  return { cachedAt, expiresAt };
-}
-
-/* ============================================================================
- * Consulta a la API pública de GitHub
- * ============================================================================ */
-
-function getNextPageUrl(linkHeader) {
-  if (!linkHeader) return null;
-  const parts = linkHeader.split(',');
-  for (const part of parts) {
-    const match = part.match(/<([^>]+)>;\s*rel="next"/);
-    if (match) return match[1];
-  }
-  return null;
-}
-
-function resolvePagesUrl(repo) {
-  const homepage = sanitizeUrl(repo.homepage);
-  if (homepage) return homepage;
-
-  if (repo.has_pages) {
-    const owner = (repo.owner?.login || CONFIG.org).toLowerCase();
-    const repoName = String(repo.name || '').trim();
-    if (!repoName) return null;
-
-    if (repoName.toLowerCase() === `${owner}.github.io`) {
-      return `https://${owner}.github.io/`;
-    }
-    return `https://${owner}.github.io/${encodeURIComponent(repoName)}/`;
-  }
-
-  return null;
-}
-
-function normalizeRepo(repo) {
-  const homepage = sanitizeUrl(repo.homepage);
-  const pagesUrl = resolvePagesUrl(repo);
-
-  return {
-    id: repo.id,
-    name: repo.name,
-    description: (repo.description || '').trim(),
-    htmlUrl: repo.html_url,
-    homepage,
-    hasPages: Boolean(repo.has_pages),
-    pagesUrl,
-    private: Boolean(repo.private),
-    language: repo.language || null,
-    topics: Array.isArray(repo.topics) ? repo.topics : [],
-    stars: Number(repo.stargazers_count) || 0,
-    forks: Number(repo.forks_count) || 0,
-    archived: Boolean(repo.archived),
-    fork: Boolean(repo.fork),
-    pushedAt: repo.pushed_at || repo.updated_at || null,
-    license: repo.license?.spdx_id && repo.license.spdx_id !== 'NOASSERTION'
-      ? repo.license.spdx_id
-      : null,
-  };
-}
 
 function sanitizeUrl(value) {
   if (!value || typeof value !== 'string') return null;
@@ -174,104 +69,71 @@ function sanitizeUrl(value) {
   return null;
 }
 
-async function fetchOrgReposFromGitHub() {
-  let url = `https://api.github.com/orgs/${encodeURIComponent(CONFIG.org)}/repos?per_page=100&sort=pushed`;
-  const allRepos = [];
+function normalizeEntry(repo) {
+  const homepage = sanitizeUrl(repo.homepage);
+  const pagesUrl = sanitizeUrl(repo.pagesUrl) || homepage;
 
-  while (url) {
-    const response = await fetch(url, {
-      headers: {
-        Accept: 'application/vnd.github+json',
-      },
-    });
-
-    if (!response.ok) {
-      const remaining = response.headers.get('X-RateLimit-Remaining');
-      const resetEpoch = response.headers.get('X-RateLimit-Reset');
-
-      if (response.status === 403 && remaining === '0') {
-        const resetDate = resetEpoch ? new Date(Number(resetEpoch) * 1000) : null;
-        const resetText = resetDate
-          ? resetDate.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })
-          : 'unos minutos';
-        throw new Error(`Se alcanzó el límite de consultas de la API de GitHub (se restablece a las ${resetText}).`);
-      }
-
-      throw new Error(`Error al consultar GitHub API (HTTP ${response.status}).`);
-    }
-
-    const page = await response.json();
-    if (Array.isArray(page)) {
-      allRepos.push(...page);
-    }
-
-    url = getNextPageUrl(response.headers.get('Link'));
-  }
-
-  return allRepos
-    .map(normalizeRepo)
-    .filter((repo) => {
-      if (repo.private) return false;
-      if (CONFIG.excludedRepos.has(repo.name)) return false;
-      if (!CONFIG.includeArchived && repo.archived) return false;
-      if (!CONFIG.includeForks && repo.fork) return false;
-      return true;
-    });
+  return {
+    id: repo.id,
+    name: String(repo.name || ''),
+    description: String(repo.description || '').trim(),
+    htmlUrl: sanitizeUrl(repo.htmlUrl) || `https://github.com/${CONFIG.org}`,
+    homepage,
+    hasPages: Boolean(repo.hasPages),
+    pagesUrl,
+    language: repo.language || null,
+    topics: Array.isArray(repo.topics) ? repo.topics : [],
+    stars: Number(repo.stars) || 0,
+    forks: Number(repo.forks) || 0,
+    pushedAt: repo.pushedAt || null,
+    license: repo.license || null,
+  };
 }
 
-/* ============================================================================
- * Carga con estrategia Cache-First + Expiración TTL
- * ============================================================================ */
+async function fetchCatalogJson({ forceRefresh = false } = {}) {
+  const url = forceRefresh ? `${CONFIG.dataUrl}?t=${Date.now()}` : CONFIG.dataUrl;
+  const response = await fetch(url, {
+    cache: forceRefresh ? 'no-store' : 'no-cache',
+    headers: {
+      Accept: 'application/json',
+    },
+  });
 
-async function loadRepos({ forceRefresh = false } = {}) {
-  const cached = readCache();
-
-  // Si el caché existe y todavía NO ha expirado, lo reutilizamos sin hacer fetch
-  if (!forceRefresh && cached && !cached.expired) {
-    state.repos = cached.data;
-    state.source = 'cache';
-    state.cachedAt = cached.cachedAt;
-    state.expiresAt = cached.expiresAt;
-
-    hideNotice();
-    hydrateAndRender();
-    return;
+  if (!response.ok) {
+    throw new Error(`No se pudo cargar ${CONFIG.dataUrl} (HTTP ${response.status}).`);
   }
 
+  const payload = await response.json();
+  const rawRepos = Array.isArray(payload) ? payload : payload?.repos;
+  if (!Array.isArray(rawRepos)) {
+    throw new Error('El formato de repos.json no es válido.');
+  }
+
+  return {
+    generatedAt: typeof payload?.generatedAt === 'string' ? payload.generatedAt : null,
+    repos: rawRepos.map(normalizeEntry),
+  };
+}
+
+async function loadRepos({ forceRefresh = false } = {}) {
   setLoading(true);
   hideNotice();
 
   try {
-    const freshRepos = await fetchOrgReposFromGitHub();
-    const { cachedAt, expiresAt } = writeCache(freshRepos);
-
-    state.repos = freshRepos;
-    state.source = 'network';
-    state.cachedAt = cachedAt;
-    state.expiresAt = expiresAt;
+    const { repos, generatedAt } = await fetchCatalogJson({ forceRefresh });
+    state.repos = repos;
+    state.generatedAt = generatedAt;
+    state.loaded = true;
 
     hydrateAndRender();
   } catch (error) {
-    // Si falla la petición pero tenemos datos previos expirados en localStorage, los mostramos como respaldo
-    if (cached && cached.data.length > 0) {
-      state.repos = cached.data;
-      state.source = 'stale-cache';
-      state.cachedAt = cached.cachedAt;
-      state.expiresAt = cached.expiresAt;
-
-      showNotice(
-        `${error.message} Mostrando la última copia guardada en caché local.`,
-        'warning'
-      );
-      hydrateAndRender();
-    } else {
-      state.repos = [];
-      state.source = null;
-      showNotice(error.message, 'error');
-      dom.grid.innerHTML = '';
-      dom.emptyState.hidden = true;
-      updateCacheStatus();
-    }
+    state.repos = [];
+    state.generatedAt = null;
+    state.loaded = false;
+    showNotice(error.message || 'Error al cargar el catálogo estático.', 'error');
+    dom.grid.innerHTML = '';
+    dom.emptyState.hidden = true;
+    updateCatalogStatus();
   } finally {
     setLoading(false);
   }
@@ -285,7 +147,7 @@ function hydrateAndRender() {
   populateStats();
   populateLanguageFilter();
   renderCards();
-  updateCacheStatus();
+  updateCatalogStatus();
 }
 
 function populateStats() {
@@ -405,7 +267,7 @@ function createRepoCard(repo) {
   const desc = document.createElement('p');
   desc.className = 'card__desc';
   desc.textContent =
-    repo.description || 'Herramienta de línea de comandos de DevToolsCli.';
+    repo.description || 'Herramienta de desarrollo de DevToolsCli.';
 
   card.append(header, desc);
 
@@ -483,53 +345,37 @@ function createRepoCard(repo) {
 }
 
 /* ============================================================================
- * Estado visual del caché y utilidades de tiempo
+ * Estado visual del catálogo y utilidades de tiempo
  * ============================================================================ */
 
-function updateCacheStatus() {
+function updateCatalogStatus() {
   dom.cacheStatus.innerHTML = '';
 
-  if (!state.source || !state.expiresAt) {
-    dom.cacheStatus.textContent = 'Sin datos en caché.';
+  if (!state.loaded) {
+    dom.cacheStatus.textContent = 'No se pudo cargar el catálogo.';
     return;
   }
 
   const badge = document.createElement('span');
-  badge.className = 'cache-badge';
+  badge.className = 'cache-badge cache-badge--fresh';
+  badge.textContent = 'Catálogo estático';
 
   const text = document.createElement('span');
-  const remainingMs = state.expiresAt - Date.now();
-
-  if (state.source === 'cache') {
-    badge.classList.add('cache-badge--cached');
-    badge.textContent = 'Caché local';
-    text.textContent = remainingMs > 0
-      ? `Datos en caché · expira en ${formatRemaining(remainingMs)}`
-      : 'Caché expirada · se actualizará en la próxima carga';
-  } else if (state.source === 'network') {
-    badge.classList.add('cache-badge--fresh');
-    badge.textContent = 'Sincronizado';
-    text.textContent = remainingMs > 0
-      ? `Actualizado desde GitHub · expira en ${formatRemaining(remainingMs)}`
-      : 'Caché expirada · se actualizará en la próxima carga';
+  if (state.generatedAt) {
+    const parsedDate = new Date(state.generatedAt);
+    const relative = formatRelativeDate(state.generatedAt);
+    text.textContent = `Sincronizado ${relative} · actualización automática 2 veces al día`;
+    if (!Number.isNaN(parsedDate.getTime())) {
+      text.title = parsedDate.toLocaleString('es', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      });
+    }
   } else {
-    badge.classList.add('cache-badge--stale');
-    badge.textContent = 'Copia local';
-    text.textContent = `Respaldo previo (${formatRelativeDate(new Date(state.cachedAt).toISOString())})`;
+    text.textContent = 'Cargado desde repos.json · actualización automática 2 veces al día';
   }
 
   dom.cacheStatus.append(badge, text);
-}
-
-function formatRemaining(ms) {
-  const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-
-  if (minutes >= 1) {
-    return `${minutes} min ${seconds > 0 ? `${seconds} s` : ''}`.trim();
-  }
-  return `${seconds} s`;
 }
 
 function formatRelativeDate(isoString) {
@@ -556,7 +402,7 @@ function setLoading(isLoading) {
   dom.refreshBtn.disabled = isLoading;
   dom.refreshBtn.classList.toggle('is-loading', isLoading);
   if (isLoading) {
-    dom.cacheStatus.textContent = 'Consultando API de GitHub...';
+    dom.cacheStatus.textContent = 'Cargando catálogo...';
   }
 }
 
@@ -634,12 +480,11 @@ dom.clearFiltersBtn.addEventListener('click', () => {
   renderCards();
 });
 
-// Actualiza el contador regresivo de expiración cada 30 segundos
 setInterval(() => {
-  if (state.expiresAt) {
-    updateCacheStatus();
+  if (state.loaded && state.generatedAt) {
+    updateCatalogStatus();
   }
-}, 30_000);
+}, 60_000);
 
 initTheme();
 loadRepos();
