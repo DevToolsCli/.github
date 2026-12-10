@@ -255,8 +255,10 @@ function createRepoCard(repo) {
 
   const titleLink = document.createElement('a');
   titleLink.href = pageUrl || repo.htmlUrl;
-  titleLink.target = '_blank';
-  titleLink.rel = 'noopener noreferrer';
+  if (!pageUrl) {
+    titleLink.target = '_blank';
+    titleLink.rel = 'noopener noreferrer';
+  }
   titleLink.textContent = repo.name;
 
   title.appendChild(titleLink);
@@ -324,8 +326,6 @@ function createRepoCard(repo) {
   if (pageUrl) {
     const docsLink = document.createElement('a');
     docsLink.href = pageUrl;
-    docsLink.target = '_blank';
-    docsLink.rel = 'noopener noreferrer';
     docsLink.className = 'btn btn--primary';
     docsLink.textContent = 'Documentación';
     actions.appendChild(docsLink);
