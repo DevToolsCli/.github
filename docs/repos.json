@@ -1,8 +1,23 @@
 {
   "org": "DevToolsCli",
-  "generatedAt": "2026-12-11T08:53:11.423Z",
+  "generatedAt": "2026-12-17T21:46:57.590Z",
   "count": 6,
   "repos": [
+    {
+      "id": 1490676848,
+      "name": "lit-nx-devlayer",
+      "description": "Nx + Lit + Vite scaffolding CLI with Ink TUI, non-TTY JSON mode, skills catalog, and VS Code extension",
+      "htmlUrl": "https://github.com/DevToolsCli/lit-nx-devlayer",
+      "homepage": "https://devtoolscli.github.io/lit-nx-devlayer/",
+      "hasPages": true,
+      "pagesUrl": "https://devtoolscli.github.io/lit-nx-devlayer/",
+      "language": "TypeScript",
+      "topics": [],
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-12-17T17:32:43Z",
+      "license": "MIT"
+    },
     {
       "id": 1490323925,
       "name": "viteWebLog",
@@ -66,21 +81,6 @@
       "forks": 0,
       "pushedAt": "2026-12-10T15:06:34Z",
       "license": null
-    },
-    {
-      "id": 1490676848,
-      "name": "lit-nx-devlayer",
-      "description": "Nx + Lit + Vite scaffolding CLI with Ink TUI, non-TTY JSON mode, skills catalog, and VS Code extension",
-      "htmlUrl": "https://github.com/DevToolsCli/lit-nx-devlayer",
-      "homepage": "https://devtoolscli.github.io/lit-nx-devlayer/",
-      "hasPages": true,
-      "pagesUrl": "https://devtoolscli.github.io/lit-nx-devlayer/",
-      "language": "TypeScript",
-      "topics": [],
-      "stars": 0,
-      "forks": 0,
-      "pushedAt": "2026-12-10T15:06:32Z",
-      "license": "MIT"
     },
     {
       "id": 1490628202,
