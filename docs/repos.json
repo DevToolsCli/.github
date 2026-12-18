@@ -1,8 +1,23 @@
 {
   "org": "DevToolsCli",
-  "generatedAt": "2026-12-18T04:01:55.268Z",
+  "generatedAt": "2026-12-18T21:34:44.775Z",
   "count": 7,
   "repos": [
+    {
+      "id": 1485456736,
+      "name": "repos",
+      "description": "Self-contained multi-repo & branch/PR CLI with compact Ink TUI and full non-TTY support.",
+      "htmlUrl": "https://github.com/DevToolsCli/repos",
+      "homepage": "https://devtoolscli.github.io/repos/",
+      "hasPages": true,
+      "pagesUrl": "https://devtoolscli.github.io/repos/",
+      "language": "TypeScript",
+      "topics": [],
+      "stars": 1,
+      "forks": 0,
+      "pushedAt": "2026-12-18T21:24:32Z",
+      "license": null
+    },
     {
       "id": 1501453805,
       "name": "lit-template-dx",
@@ -88,21 +103,6 @@
       "forks": 0,
       "pushedAt": "2026-12-10T15:06:37Z",
       "license": "MIT"
-    },
-    {
-      "id": 1485456736,
-      "name": "repos",
-      "description": "Self-contained multi-repo & branch/PR CLI with compact Ink TUI and full non-TTY support.",
-      "htmlUrl": "https://github.com/DevToolsCli/repos",
-      "homepage": "https://devtoolscli.github.io/repos/",
-      "hasPages": true,
-      "pagesUrl": "https://devtoolscli.github.io/repos/",
-      "language": "TypeScript",
-      "topics": [],
-      "stars": 1,
-      "forks": 0,
-      "pushedAt": "2026-12-10T15:06:34Z",
-      "license": null
     },
     {
       "id": 1490628202,
