@@ -17,6 +17,7 @@ Explora el catálogo interactivo con búsqueda y filtros en [**devtoolscli.githu
 <!-- REPOS_TABLE:START -->
 | Repositorio | Descripción | Lenguaje | Docs |
 | :--- | :--- | :--- | :--- |
+| [**lit-template-dx**](https://github.com/DevToolsCli/lit-template-dx) | VS Code extension for Lit inline templates (lit.html, html, css, unsafe*): syntax colors, HTML5 + Emmet, Auto Close/Rename Tag, bidirectional .ts ↔ .css?inline, decorators, lifecycle, TODO highlight, and dyslexia-friendly typo assist. | `TypeScript` | [Ver docs](https://devtoolscli.github.io/lit-template-dx/) |
 | [**lit-nx-devlayer**](https://github.com/DevToolsCli/lit-nx-devlayer) | Nx + Lit + Vite scaffolding CLI with Ink TUI, non-TTY JSON mode, skills catalog, and VS Code extension | `TypeScript` | [Ver docs](https://devtoolscli.github.io/lit-nx-devlayer/) |
 | [**viteWebLog**](https://github.com/DevToolsCli/viteWebLog) | Vite plugin that forwards browser console logs, errors, and unhandled rejections directly into Vite's terminal output | `TypeScript` | [Ver docs](https://devtoolscli.github.io/viteWebLog/) |
 | [**vite-mock-api**](https://github.com/DevToolsCli/vite-mock-api) | Lightweight zero-dependency Vite plugin for OpenAPI mocks with declarative JWT auth, real HttpOnly cookies, in-memory CRUD, errors, headers, and scenarios under --mode mock | `TypeScript` | [Ver docs](https://devtoolscli.github.io/vite-mock-api/) |

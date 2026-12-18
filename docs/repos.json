@@ -1,8 +1,30 @@
 {
   "org": "DevToolsCli",
-  "generatedAt": "2026-12-17T21:46:57.590Z",
-  "count": 6,
+  "generatedAt": "2026-12-18T04:01:55.268Z",
+  "count": 7,
   "repos": [
+    {
+      "id": 1501453805,
+      "name": "lit-template-dx",
+      "description": "VS Code extension for Lit inline templates (lit.html, html, css, unsafe*): syntax colors, HTML5 + Emmet, Auto Close/Rename Tag, bidirectional .ts ↔ .css?inline, decorators, lifecycle, TODO highlight, and dyslexia-friendly typo assist.",
+      "htmlUrl": "https://github.com/DevToolsCli/lit-template-dx",
+      "homepage": "https://devtoolscli.github.io/lit-template-dx/",
+      "hasPages": true,
+      "pagesUrl": "https://devtoolscli.github.io/lit-template-dx/",
+      "language": "TypeScript",
+      "topics": [
+        "devtools",
+        "lit",
+        "lit-html",
+        "typescript",
+        "vscode-extension",
+        "web-components"
+      ],
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-12-18T03:53:21Z",
+      "license": "MIT"
+    },
     {
       "id": 1490676848,
       "name": "lit-nx-devlayer",
@@ -15,7 +37,7 @@
       "topics": [],
       "stars": 0,
       "forks": 0,
-      "pushedAt": "2026-12-17T17:32:43Z",
+      "pushedAt": "2026-12-18T00:39:11Z",
       "license": "MIT"
     },
     {
