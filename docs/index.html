@@ -6,7 +6,7 @@
   <title>DevToolsCli — Catálogo de herramientas</title>
   <meta
     name="description"
-    content="Directorio oficial y actualizado de herramientas CLI y utilidades de desarrollo de la organización DevToolsCli."
+    content="Directorio oficial y actualizado de plugins, herramientas CLI y extensiones de VS Code de la organización DevToolsCli."
   />
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
   <link rel="stylesheet" href="./styles.css" />
@@ -53,10 +53,10 @@
       <p class="hero__eyebrow">DevToolsCli · Directorio de utilidades</p>
       <h1 class="hero__title">Herramientas para flujos de desarrollo</h1>
       <p class="hero__subtitle">
-        Colección centralizada de utilidades CLI, plugins y automatización de la
-        organización <code>DevToolsCli</code>. El catálogo se genera automáticamente dos veces al
-        día mediante GitHub Actions y se sirve de forma estática para cargar al instante y sin
-        límites de API.
+        Colección centralizada de plugins de Vite, utilidades CLI y extensiones de VS Code de la
+        organización <code>DevToolsCli</code>. Cada repositorio declara su categoría en
+        <code>docs/catalog.json</code> y el catálogo se sincroniza automáticamente mediante GitHub
+        Actions para cargar al instante.
       </p>
 
       <div class="metrics" id="stats" aria-label="Resumen de la organización" aria-live="polite">
@@ -66,9 +66,9 @@
           <span class="metric__hint">Repositorios activos</span>
         </div>
         <div class="metric">
-          <span class="metric__label">Lenguajes principales</span>
-          <span class="metric__value" id="stat-languages">—</span>
-          <span class="metric__hint">Ecosistemas en uso</span>
+          <span class="metric__label">Categorías</span>
+          <span class="metric__value" id="stat-categories">—</span>
+          <span class="metric__hint">Grupos del ecosistema</span>
         </div>
         <div class="metric">
           <span class="metric__label">Estrellas totales</span>
@@ -90,17 +90,13 @@
           <input
             id="search-input"
             type="search"
-            placeholder="Filtrar por nombre, descripción o etiqueta"
+            placeholder="Filtrar por nombre, categoría, tipo o etiqueta"
             autocomplete="off"
           />
         </label>
 
         <div class="toolbar__selects">
-          <select id="language-filter" class="select" aria-label="Filtrar por lenguaje">
-            <option value="all">Todos los lenguajes</option>
-          </select>
-
-          <select id="sort-select" class="select" aria-label="Ordenar herramientas">
+          <select id="sort-select" class="select" aria-label="Ordenar herramientas dentro de cada categoría">
             <option value="pushed">Actualización reciente</option>
             <option value="stars">Más estrellas</option>
             <option value="name">Orden alfabético (A–Z)</option>
@@ -127,18 +123,22 @@
       </div>
     </section>
 
+    <nav id="category-tabs" class="pivot-bar" aria-label="Filtrar por categoría"></nav>
+
     <div id="notice" class="notice" role="status" hidden></div>
 
-    <section aria-label="Listado de herramientas">
-      <div id="tools-grid" class="grid" aria-live="polite">
-        <article class="card card--skeleton" aria-hidden="true"></article>
-        <article class="card card--skeleton" aria-hidden="true"></article>
-        <article class="card card--skeleton" aria-hidden="true"></article>
+    <section aria-label="Listado de herramientas por categoría">
+      <div id="tools-sections" class="category-sections" aria-live="polite">
+        <div class="grid">
+          <article class="card card--skeleton" aria-hidden="true"></article>
+          <article class="card card--skeleton" aria-hidden="true"></article>
+          <article class="card card--skeleton" aria-hidden="true"></article>
+        </div>
       </div>
 
       <div id="empty-state" class="empty-state" hidden>
         <p class="empty-state__title">No hay resultados para los criterios actuales</p>
-        <p class="empty-state__desc">Ajusta el texto de búsqueda o restablece el filtro de lenguaje.</p>
+        <p class="empty-state__desc">Ajusta el texto de búsqueda o restablece el filtro de categoría.</p>
         <button type="button" id="clear-filters-btn" class="btn btn--secondary">Restablecer filtros</button>
       </div>
     </section>

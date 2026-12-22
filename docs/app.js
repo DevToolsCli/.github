@@ -3,6 +3,21 @@ const CONFIG = {
   dataUrl: './repos.json',
 };
 
+const DEFAULT_CATEGORY = {
+  id: 'other',
+  label: 'Otras herramientas',
+  description: 'Utilidades adicionales de la organización DevToolsCli.',
+  order: 99,
+};
+
+const TYPE_LABELS = {
+  'vite-plugin': 'Plugin Vite',
+  cli: 'CLI',
+  'vscode-extension': 'VS Code',
+  plugin: 'Plugin',
+  extension: 'Extensión',
+};
+
 const LANGUAGE_COLORS = {
   TypeScript: '#3178c6',
   JavaScript: '#f1e05a',
@@ -25,7 +40,8 @@ const LANGUAGE_COLORS = {
 const THEME_KEY = 'devtoolscli_theme_v1';
 
 const dom = {
-  grid: document.getElementById('tools-grid'),
+  sections: document.getElementById('tools-sections'),
+  categoryTabs: document.getElementById('category-tabs'),
   emptyState: document.getElementById('empty-state'),
   notice: document.getElementById('notice'),
   cacheStatus: document.getElementById('cache-status'),
@@ -33,20 +49,20 @@ const dom = {
   themeToggle: document.getElementById('theme-toggle'),
   themeToggleLabel: document.getElementById('theme-toggle-label'),
   searchInput: document.getElementById('search-input'),
-  languageFilter: document.getElementById('language-filter'),
   sortSelect: document.getElementById('sort-select'),
   clearFiltersBtn: document.getElementById('clear-filters-btn'),
   statTools: document.getElementById('stat-tools'),
-  statLanguages: document.getElementById('stat-languages'),
+  statCategories: document.getElementById('stat-categories'),
   statStars: document.getElementById('stat-stars'),
 };
 
 const state = {
   repos: [],
+  categories: [],
   generatedAt: null,
   loaded: false,
   search: '',
-  language: 'all',
+  category: 'all',
   sort: 'pushed',
 };
 
@@ -69,6 +85,20 @@ function sanitizeUrl(value) {
   return null;
 }
 
+function normalizeCategory(raw) {
+  if (!raw || typeof raw !== 'object') {
+    return { ...DEFAULT_CATEGORY };
+  }
+
+  const id = String(raw.id || '').trim() || DEFAULT_CATEGORY.id;
+  const label = String(raw.label || '').trim() || DEFAULT_CATEGORY.label;
+  const description = String(raw.description || '').trim();
+  const parsedOrder = Number(raw.order);
+  const order = Number.isFinite(parsedOrder) ? parsedOrder : DEFAULT_CATEGORY.order;
+
+  return { id, label, description, order };
+}
+
 function normalizeEntry(repo) {
   const homepage = sanitizeUrl(repo.homepage);
   const pagesUrl = sanitizeUrl(repo.pagesUrl) || homepage;
@@ -83,11 +113,42 @@ function normalizeEntry(repo) {
     pagesUrl,
     language: repo.language || null,
     topics: Array.isArray(repo.topics) ? repo.topics : [],
+    category: normalizeCategory(repo.category),
+    types: Array.isArray(repo.types)
+      ? repo.types.map((t) => String(t || '').trim().toLowerCase()).filter(Boolean)
+      : [],
     stars: Number(repo.stars) || 0,
     forks: Number(repo.forks) || 0,
     pushedAt: repo.pushedAt || null,
     license: repo.license || null,
   };
+}
+
+function deriveCategories(repos, rawCategories) {
+  const map = new Map();
+
+  if (Array.isArray(rawCategories)) {
+    for (const item of rawCategories) {
+      const normalized = normalizeCategory(item);
+      map.set(normalized.id, { ...normalized, count: 0 });
+    }
+  }
+
+  for (const repo of repos) {
+    const cat = repo.category || DEFAULT_CATEGORY;
+    const existing = map.get(cat.id);
+    if (!existing) {
+      map.set(cat.id, { ...cat, count: 1 });
+    } else {
+      existing.count += 1;
+      if (cat.order < existing.order) existing.order = cat.order;
+      if (!existing.description && cat.description) existing.description = cat.description;
+    }
+  }
+
+  return Array.from(map.values())
+    .filter((cat) => cat.count > 0)
+    .sort((a, b) => a.order - b.order || a.label.localeCompare(b.label, 'es'));
 }
 
 async function fetchCatalogJson({ forceRefresh = false } = {}) {
@@ -109,9 +170,13 @@ async function fetchCatalogJson({ forceRefresh = false } = {}) {
     throw new Error('El formato de repos.json no es válido.');
   }
 
+  const repos = rawRepos.map(normalizeEntry);
+  const categories = deriveCategories(repos, payload?.categories);
+
   return {
     generatedAt: typeof payload?.generatedAt === 'string' ? payload.generatedAt : null,
-    repos: rawRepos.map(normalizeEntry),
+    repos,
+    categories,
   };
 }
 
@@ -120,18 +185,26 @@ async function loadRepos({ forceRefresh = false } = {}) {
   hideNotice();
 
   try {
-    const { repos, generatedAt } = await fetchCatalogJson({ forceRefresh });
+    const { repos, categories, generatedAt } = await fetchCatalogJson({ forceRefresh });
     state.repos = repos;
+    state.categories = categories;
     state.generatedAt = generatedAt;
     state.loaded = true;
+
+    const validCategoryIds = new Set(categories.map((c) => c.id));
+    if (state.category !== 'all' && !validCategoryIds.has(state.category)) {
+      state.category = 'all';
+    }
 
     hydrateAndRender();
   } catch (error) {
     state.repos = [];
+    state.categories = [];
     state.generatedAt = null;
     state.loaded = false;
     showNotice(error.message || 'Error al cargar el catálogo estático.', 'error');
-    dom.grid.innerHTML = '';
+    dom.sections.innerHTML = '';
+    dom.categoryTabs.innerHTML = '';
     dom.emptyState.hidden = true;
     updateCatalogStatus();
   } finally {
@@ -140,67 +213,48 @@ async function loadRepos({ forceRefresh = false } = {}) {
 }
 
 /* ============================================================================
- * Renderizado y filtros
+ * Renderizado, categorías y filtros
  * ============================================================================ */
 
 function hydrateAndRender() {
   populateStats();
-  populateLanguageFilter();
-  renderCards();
+  renderCategoryTabs();
+  renderSections();
   updateCatalogStatus();
 }
 
 function populateStats() {
   const totalTools = state.repos.length;
-  const languages = new Set(state.repos.map((r) => r.language).filter(Boolean));
+  const totalCategories = state.categories.length;
   const totalStars = state.repos.reduce((acc, r) => acc + r.stars, 0);
 
   dom.statTools.textContent = String(totalTools);
-  dom.statLanguages.textContent = String(languages.size);
+  dom.statCategories.textContent = String(totalCategories);
   dom.statStars.textContent = String(totalStars);
 }
 
-function populateLanguageFilter() {
-  const previous = state.language;
-  const languages = Array.from(
-    new Set(state.repos.map((r) => r.language).filter(Boolean))
-  ).sort((a, b) => a.localeCompare(b));
+function matchesSearch(repo, query) {
+  if (!query) return true;
 
-  dom.languageFilter.innerHTML = '<option value="all">Todos los lenguajes</option>';
-  for (const lang of languages) {
-    const option = document.createElement('option');
-    option.value = lang;
-    option.textContent = lang;
-    dom.languageFilter.appendChild(option);
-  }
+  const typeLabels = repo.types.map((t) => TYPE_LABELS[t] || t);
+  const haystack = [
+    repo.name,
+    repo.description,
+    repo.language || '',
+    repo.category?.label || '',
+    repo.category?.description || '',
+    ...repo.types,
+    ...typeLabels,
+    ...repo.topics,
+  ]
+    .join(' ')
+    .toLowerCase();
 
-  state.language = languages.includes(previous) ? previous : 'all';
-  dom.languageFilter.value = state.language;
+  return haystack.includes(query);
 }
 
-function getFilteredRepos() {
-  const query = state.search.trim().toLowerCase();
-
-  const filtered = state.repos.filter((repo) => {
-    if (state.language !== 'all' && repo.language !== state.language) {
-      return false;
-    }
-
-    if (!query) return true;
-
-    const haystack = [
-      repo.name,
-      repo.description,
-      repo.language || '',
-      ...repo.topics,
-    ]
-      .join(' ')
-      .toLowerCase();
-
-    return haystack.includes(query);
-  });
-
-  return filtered.sort((a, b) => {
+function sortRepos(items) {
+  return [...items].sort((a, b) => {
     if (state.sort === 'stars') {
       return b.stars - a.stars || a.name.localeCompare(b.name);
     }
@@ -209,15 +263,80 @@ function getFilteredRepos() {
     }
     const timeA = a.pushedAt ? Date.parse(a.pushedAt) : 0;
     const timeB = b.pushedAt ? Date.parse(b.pushedAt) : 0;
-    return timeB - timeA;
+    return timeB - timeA || a.name.localeCompare(b.name);
   });
 }
 
-function renderCards() {
-  const items = getFilteredRepos();
-  dom.grid.innerHTML = '';
+function renderCategoryTabs() {
+  dom.categoryTabs.innerHTML = '';
+  if (state.categories.length === 0) return;
 
-  if (items.length === 0) {
+  const query = state.search.trim().toLowerCase();
+  const matchingRepos = state.repos.filter((repo) => matchesSearch(repo, query));
+
+  const fragment = document.createDocumentFragment();
+  fragment.appendChild(createCategoryTab('all', 'Todas', matchingRepos.length));
+
+  for (const cat of state.categories) {
+    const count = matchingRepos.filter((r) => r.category.id === cat.id).length;
+    fragment.appendChild(createCategoryTab(cat.id, cat.label, count));
+  }
+
+  dom.categoryTabs.appendChild(fragment);
+}
+
+function createCategoryTab(id, label, count) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = `pivot-tab${state.category === id ? ' is-active' : ''}`;
+  btn.dataset.category = id;
+  btn.setAttribute('aria-pressed', state.category === id ? 'true' : 'false');
+
+  const labelSpan = document.createElement('span');
+  labelSpan.textContent = label;
+
+  const countSpan = document.createElement('span');
+  countSpan.className = 'pivot-tab__count';
+  countSpan.textContent = String(count);
+
+  btn.append(labelSpan, countSpan);
+
+  btn.addEventListener('click', () => {
+    state.category = id;
+    syncCategoryUrlParam(id);
+    renderCategoryTabs();
+    renderSections();
+  });
+
+  return btn;
+}
+
+function syncCategoryUrlParam(categoryId) {
+  try {
+    const url = new URL(window.location.href);
+    if (categoryId === 'all') {
+      url.searchParams.delete('category');
+    } else {
+      url.searchParams.set('category', categoryId);
+    }
+    window.history.replaceState({}, '', url);
+  } catch {
+    // Ignorar si history API no está disponible
+  }
+}
+
+function renderSections() {
+  const query = state.search.trim().toLowerCase();
+  const matching = state.repos.filter((repo) => {
+    if (state.category !== 'all' && repo.category.id !== state.category) {
+      return false;
+    }
+    return matchesSearch(repo, query);
+  });
+
+  dom.sections.innerHTML = '';
+
+  if (matching.length === 0) {
     dom.emptyState.hidden = false;
     return;
   }
@@ -225,11 +344,66 @@ function renderCards() {
   dom.emptyState.hidden = true;
   const fragment = document.createDocumentFragment();
 
-  for (const repo of items) {
-    fragment.appendChild(createRepoCard(repo));
+  for (const category of state.categories) {
+    if (state.category !== 'all' && category.id !== state.category) {
+      continue;
+    }
+
+    const groupItems = sortRepos(
+      matching.filter((repo) => repo.category.id === category.id)
+    );
+    if (groupItems.length === 0) continue;
+
+    const section = document.createElement('section');
+    section.className = 'category-section';
+    section.setAttribute('aria-labelledby', `cat-heading-${category.id}`);
+
+    const header = document.createElement('div');
+    header.className = 'category-header';
+
+    const headerTop = document.createElement('div');
+    headerTop.className = 'category-header__top';
+
+    const heading = document.createElement('h2');
+    heading.className = 'category-header__title';
+    heading.id = `cat-heading-${category.id}`;
+    heading.textContent = category.label;
+
+    const countBadge = document.createElement('span');
+    countBadge.className = 'category-header__count';
+    countBadge.textContent =
+      groupItems.length === 1 ? '1 herramienta' : `${groupItems.length} herramientas`;
+
+    headerTop.append(heading, countBadge);
+    header.appendChild(headerTop);
+
+    if (category.description) {
+      const desc = document.createElement('p');
+      desc.className = 'category-header__desc';
+      desc.textContent = category.description;
+      header.appendChild(desc);
+    }
+
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+
+    for (const repo of groupItems) {
+      grid.appendChild(createRepoCard(repo));
+    }
+
+    section.append(header, grid);
+    fragment.appendChild(section);
   }
 
-  dom.grid.appendChild(fragment);
+  dom.sections.appendChild(fragment);
+}
+
+function getPromptGlyph(repo) {
+  const types = repo.types || [];
+  if (types.includes('cli')) return '>_';
+  if (types.includes('vite-plugin') || types.includes('plugin')) return '{}';
+  if (types.includes('vscode-extension') || types.includes('extension')) return '◫';
+  return '>_';
 }
 
 function createRepoCard(repo) {
@@ -245,10 +419,10 @@ function createRepoCard(repo) {
 
   const prompt = document.createElement('span');
   prompt.className = 'card__prompt';
-  prompt.textContent = '>_';
+  prompt.textContent = getPromptGlyph(repo);
   prompt.setAttribute('aria-hidden', 'true');
 
-  const title = document.createElement('h2');
+  const title = document.createElement('h3');
   title.className = 'card__title';
 
   const pageUrl = repo.pagesUrl || repo.homepage;
@@ -265,13 +439,27 @@ function createRepoCard(repo) {
   titleWrap.append(prompt, title);
   header.appendChild(titleWrap);
 
+  // Type badges
+  if (repo.types.length > 0) {
+    const typesWrap = document.createElement('div');
+    typesWrap.className = 'card__types';
+    for (const type of repo.types) {
+      const badge = document.createElement('span');
+      badge.className = `type-badge type-badge--${type}`;
+      badge.textContent = TYPE_LABELS[type] || type;
+      typesWrap.appendChild(badge);
+    }
+    card.append(header, typesWrap);
+  } else {
+    card.appendChild(header);
+  }
+
   // Description
   const desc = document.createElement('p');
   desc.className = 'card__desc';
   desc.textContent =
     repo.description || 'Herramienta de desarrollo de DevToolsCli.';
-
-  card.append(header, desc);
+  card.appendChild(desc);
 
   // Topics
   if (repo.topics.length > 0) {
@@ -439,6 +627,18 @@ function initTheme() {
   applyTheme(saved === 'dark' ? 'dark' : 'light');
 }
 
+function initCategoryFromUrl() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const cat = params.get('category');
+    if (cat) {
+      state.category = cat.trim();
+    }
+  } catch {
+    // Ignorar
+  }
+}
+
 dom.themeToggle?.addEventListener('click', () => {
   const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   applyTheme(next);
@@ -455,17 +655,13 @@ dom.themeToggle?.addEventListener('click', () => {
 
 dom.searchInput.addEventListener('input', (event) => {
   state.search = event.target.value;
-  renderCards();
-});
-
-dom.languageFilter.addEventListener('change', (event) => {
-  state.language = event.target.value;
-  renderCards();
+  renderCategoryTabs();
+  renderSections();
 });
 
 dom.sortSelect.addEventListener('change', (event) => {
   state.sort = event.target.value;
-  renderCards();
+  renderSections();
 });
 
 dom.refreshBtn.addEventListener('click', () => {
@@ -474,10 +670,11 @@ dom.refreshBtn.addEventListener('click', () => {
 
 dom.clearFiltersBtn.addEventListener('click', () => {
   state.search = '';
-  state.language = 'all';
+  state.category = 'all';
   dom.searchInput.value = '';
-  dom.languageFilter.value = 'all';
-  renderCards();
+  syncCategoryUrlParam('all');
+  renderCategoryTabs();
+  renderSections();
 });
 
 setInterval(() => {
@@ -487,4 +684,5 @@ setInterval(() => {
 }, 60_000);
 
 initTheme();
+initCategoryFromUrl();
 loadRepos();

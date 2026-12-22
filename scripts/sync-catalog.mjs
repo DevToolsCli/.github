@@ -12,8 +12,24 @@ const CONFIG = {
   excludedRepos: new Set(['.github']),
   includeArchived: false,
   includeForks: false,
+  catalogFilePath: 'docs/catalog.json',
   reposJsonPath: path.join(ROOT_DIR, 'docs', 'repos.json'),
   readmePath: path.join(ROOT_DIR, 'profile', 'README.md'),
+};
+
+const DEFAULT_CATEGORY = {
+  id: 'other',
+  label: 'Otras herramientas',
+  description: 'Utilidades adicionales de la organización DevToolsCli.',
+  order: 99,
+};
+
+const TYPE_LABELS = {
+  'vite-plugin': 'Plugin Vite',
+  cli: 'CLI',
+  'vscode-extension': 'Extensión VS Code',
+  plugin: 'Plugin',
+  extension: 'Extensión',
 };
 
 const START_MARKER = '<!-- REPOS_TABLE:START -->';
@@ -43,6 +59,16 @@ function sanitizeUrl(value) {
   return null;
 }
 
+function slugify(value) {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
 function resolvePagesUrl(repo) {
   const homepage = sanitizeUrl(repo.homepage);
   if (homepage) return homepage;
@@ -61,9 +87,100 @@ function resolvePagesUrl(repo) {
   return null;
 }
 
-function normalizeRepo(repo) {
+function normalizeCatalogMetadata(raw) {
+  if (!raw || typeof raw !== 'object') {
+    return {
+      category: { ...DEFAULT_CATEGORY },
+      types: [],
+    };
+  }
+
+  const rawCategoryObj =
+    raw.category && typeof raw.category === 'object' ? raw.category : null;
+
+  const rawId = rawCategoryObj
+    ? rawCategoryObj.id || rawCategoryObj.slug || rawCategoryObj.label
+    : raw.category || raw.categoryId || raw.categoryLabel;
+
+  const id = slugify(rawId) || DEFAULT_CATEGORY.id;
+
+  const rawLabel = rawCategoryObj
+    ? rawCategoryObj.label || rawCategoryObj.name
+    : raw.categoryLabel || (typeof raw.category === 'string' ? raw.category : '');
+  const label = String(rawLabel || '').trim() || DEFAULT_CATEGORY.label;
+
+  const rawDesc = rawCategoryObj
+    ? rawCategoryObj.description
+    : raw.categoryDescription;
+  const description = String(rawDesc || '').trim();
+
+  const rawOrder = rawCategoryObj ? rawCategoryObj.order : raw.categoryOrder;
+  const parsedOrder = Number(rawOrder);
+  const order = Number.isFinite(parsedOrder) ? parsedOrder : DEFAULT_CATEGORY.order;
+
+  const types = Array.isArray(raw.types)
+    ? Array.from(
+        new Set(
+          raw.types
+            .map((item) => String(item || '').trim().toLowerCase())
+            .filter(Boolean)
+        )
+      )
+    : [];
+
+  return {
+    category: {
+      id,
+      label,
+      description,
+      order,
+    },
+    types,
+  };
+}
+
+async function fetchRepoCatalog(repo, baseHeaders) {
+  const owner = repo.owner?.login || CONFIG.org;
+  const branch = repo.default_branch ? `?ref=${encodeURIComponent(repo.default_branch)}` : '';
+  const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(
+    repo.name
+  )}/contents/${CONFIG.catalogFilePath}${branch}`;
+
+  try {
+    const response = await fetch(url, {
+      headers: {
+        ...baseHeaders,
+        Accept: 'application/vnd.github.raw+json',
+      },
+    });
+
+    if (response.status === 404) {
+      return null;
+    }
+
+    if (!response.ok) {
+      console.warn(
+        `Aviso: no se pudo leer ${CONFIG.catalogFilePath} de ${repo.name} (HTTP ${response.status}).`
+      );
+      return null;
+    }
+
+    const text = await response.text();
+    return JSON.parse(text);
+  } catch (error) {
+    console.warn(
+      `Aviso: error al procesar ${CONFIG.catalogFilePath} de ${repo.name}: ${
+        error instanceof Error ? error.message : String(error)
+      }`
+    );
+    return null;
+  }
+}
+
+function normalizeRepo(repo, catalogRaw) {
   const homepage = sanitizeUrl(repo.homepage);
   const pagesUrl = resolvePagesUrl(repo);
+  const { category, types } = normalizeCatalogMetadata(catalogRaw);
 
   return {
     id: repo.id,
@@ -75,6 +192,8 @@ function normalizeRepo(repo) {
     pagesUrl,
     language: repo.language || null,
     topics: Array.isArray(repo.topics) ? [...repo.topics].sort() : [],
+    category,
+    types,
     stars: Number(repo.stargazers_count) || 0,
     forks: Number(repo.forks_count) || 0,
     pushedAt: repo.pushed_at || repo.updated_at || null,
@@ -83,6 +202,37 @@ function normalizeRepo(repo) {
         ? repo.license.spdx_id
         : null,
   };
+}
+
+function buildCategoriesSummary(repos) {
+  const map = new Map();
+
+  for (const repo of repos) {
+    const cat = repo.category || DEFAULT_CATEGORY;
+    const existing = map.get(cat.id);
+
+    if (!existing) {
+      map.set(cat.id, {
+        id: cat.id,
+        label: cat.label,
+        description: cat.description || '',
+        order: Number.isFinite(cat.order) ? cat.order : DEFAULT_CATEGORY.order,
+        count: 1,
+      });
+    } else {
+      existing.count += 1;
+      if (Number.isFinite(cat.order) && cat.order < existing.order) {
+        existing.order = cat.order;
+      }
+      if (!existing.description && cat.description) {
+        existing.description = cat.description;
+      }
+    }
+  }
+
+  return Array.from(map.values()).sort(
+    (a, b) => a.order - b.order || a.label.localeCompare(b.label, 'es')
+  );
 }
 
 async function fetchOrgRepos() {
@@ -114,20 +264,28 @@ async function fetchOrgRepos() {
     url = getNextPageUrl(response.headers.get('link'));
   }
 
-  return allRepos
-    .filter((repo) => {
-      if (repo.private) return false;
-      if (CONFIG.excludedRepos.has(repo.name)) return false;
-      if (!CONFIG.includeArchived && repo.archived) return false;
-      if (!CONFIG.includeForks && repo.fork) return false;
-      return true;
+  const eligible = allRepos.filter((repo) => {
+    if (repo.private) return false;
+    if (CONFIG.excludedRepos.has(repo.name)) return false;
+    if (!CONFIG.includeArchived && repo.archived) return false;
+    if (!CONFIG.includeForks && repo.fork) return false;
+    return true;
+  });
+
+  const enriched = await Promise.all(
+    eligible.map(async (repo) => {
+      const catalogRaw = await fetchRepoCatalog(repo, headers);
+      return normalizeRepo(repo, catalogRaw);
     })
-    .map(normalizeRepo)
-    .sort((a, b) => {
-      const timeA = a.pushedAt ? Date.parse(a.pushedAt) : 0;
-      const timeB = b.pushedAt ? Date.parse(b.pushedAt) : 0;
-      return timeB - timeA || a.name.localeCompare(b.name);
-    });
+  );
+
+  return enriched.sort((a, b) => {
+    const orderDiff = (a.category?.order ?? 99) - (b.category?.order ?? 99);
+    if (orderDiff !== 0) return orderDiff;
+    const timeA = a.pushedAt ? Date.parse(a.pushedAt) : 0;
+    const timeB = b.pushedAt ? Date.parse(b.pushedAt) : 0;
+    return timeB - timeA || a.name.localeCompare(b.name);
+  });
 }
 
 async function readExistingJson(filePath) {
@@ -146,32 +304,53 @@ function escapeMarkdownCell(value) {
     .trim();
 }
 
-function buildReadmeTable(repos) {
+function formatTypeLabels(types) {
+  if (!Array.isArray(types) || types.length === 0) return '—';
+  return types
+    .map((type) => `\`${escapeMarkdownCell(TYPE_LABELS[type] || type)}\``)
+    .join(' · ');
+}
+
+function buildReadmeTable(repos, categories) {
   if (repos.length === 0) {
     return '_No hay repositorios públicos listados actualmente._';
   }
 
-  const lines = [
-    '| Repositorio | Descripción | Lenguaje | Docs |',
-    '| :--- | :--- | :--- | :--- |',
-  ];
+  const sections = [];
 
-  for (const repo of repos) {
-    const nameLink = `[**${escapeMarkdownCell(repo.name)}**](${repo.htmlUrl})`;
-    const description = escapeMarkdownCell(
-      repo.description || 'Herramienta de desarrollo de DevToolsCli.'
+  for (const category of categories) {
+    const groupRepos = repos.filter((repo) => (repo.category?.id || DEFAULT_CATEGORY.id) === category.id);
+    if (groupRepos.length === 0) continue;
+
+    const lines = [`#### ${escapeMarkdownCell(category.label)}`];
+    if (category.description) {
+      lines.push('', `_${escapeMarkdownCell(category.description)}_`);
+    }
+    lines.push(
+      '',
+      '| Repositorio | Tipo | Descripción | Docs |',
+      '| :--- | :--- | :--- | :--- |'
     );
-    const language = repo.language ? `\`${escapeMarkdownCell(repo.language)}\`` : '—';
-    const docsUrl = repo.pagesUrl || repo.homepage;
-    const docsCell = docsUrl ? `[Ver docs](${docsUrl})` : '—';
 
-    lines.push(`| ${nameLink} | ${description} | ${language} | ${docsCell} |`);
+    for (const repo of groupRepos) {
+      const nameLink = `[**${escapeMarkdownCell(repo.name)}**](${repo.htmlUrl})`;
+      const typesCell = formatTypeLabels(repo.types);
+      const description = escapeMarkdownCell(
+        repo.description || 'Herramienta de desarrollo de DevToolsCli.'
+      );
+      const docsUrl = repo.pagesUrl || repo.homepage;
+      const docsCell = docsUrl ? `[Ver docs](${docsUrl})` : '—';
+
+      lines.push(`| ${nameLink} | ${typesCell} | ${description} | ${docsCell} |`);
+    }
+
+    sections.push(lines.join('\n'));
   }
 
-  return lines.join('\n');
+  return sections.join('\n\n');
 }
 
-async function updateReadme(repos) {
+async function updateReadme(repos, categories) {
   const current = await readFile(CONFIG.readmePath, 'utf8');
   const startIdx = current.indexOf(START_MARKER);
   const endIdx = current.indexOf(END_MARKER);
@@ -182,7 +361,7 @@ async function updateReadme(repos) {
     );
   }
 
-  const table = buildReadmeTable(repos);
+  const table = buildReadmeTable(repos, categories);
   const replacement = `${START_MARKER}\n${table}\n${END_MARKER}`;
   const updated =
     current.slice(0, startIdx) + replacement + current.slice(endIdx + END_MARKER.length);
@@ -194,14 +373,17 @@ async function updateReadme(repos) {
   return false;
 }
 
-async function updateReposJson(repos) {
+async function updateReposJson(repos, categories) {
   const existing = await readExistingJson(CONFIG.reposJsonPath);
   const existingRepos = Array.isArray(existing?.repos) ? existing.repos : null;
-  const reposChanged = JSON.stringify(existingRepos) !== JSON.stringify(repos);
+  const existingCategories = Array.isArray(existing?.categories) ? existing.categories : null;
+  const changed =
+    JSON.stringify(existingRepos) !== JSON.stringify(repos) ||
+    JSON.stringify(existingCategories) !== JSON.stringify(categories);
 
   // Evita commits vacíos que solo cambian la marca de tiempo cuando ningún repo cambió.
   const generatedAt =
-    !reposChanged && typeof existing?.generatedAt === 'string'
+    !changed && typeof existing?.generatedAt === 'string'
       ? existing.generatedAt
       : new Date().toISOString();
 
@@ -209,6 +391,7 @@ async function updateReposJson(repos) {
     org: CONFIG.org,
     generatedAt,
     count: repos.length,
+    categories,
     repos,
   };
 
@@ -229,11 +412,12 @@ async function updateReposJson(repos) {
 
 async function main() {
   const repos = await fetchOrgRepos();
-  const jsonChanged = await updateReposJson(repos);
-  const readmeChanged = await updateReadme(repos);
+  const categories = buildCategoriesSummary(repos);
+  const jsonChanged = await updateReposJson(repos, categories);
+  const readmeChanged = await updateReadme(repos, categories);
 
   console.log(
-    `Sincronización completada (${repos.length} repositorios) · repos.json: ${
+    `Sincronización completada (${repos.length} repositorios, ${categories.length} categorías) · repos.json: ${
       jsonChanged ? 'actualizado' : 'sin cambios'
     } · README.md: ${readmeChanged ? 'actualizado' : 'sin cambios'}`
   );

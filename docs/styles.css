@@ -519,6 +519,147 @@ body {
 }
 
 /* ==========================================================================
+ * Fluent Pivot Category Tabs
+ * ========================================================================== */
+
+.pivot-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.pivot-bar:empty {
+  display: none;
+}
+
+.pivot-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 38px;
+  padding: 0 0.85rem;
+  border: 0;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.pivot-tab:hover {
+  background-color: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.pivot-tab:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+
+.pivot-tab.is-active {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.pivot-tab.is-active::after {
+  content: '';
+  position: absolute;
+  left: 0.5rem;
+  right: 0.5rem;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background-color: var(--brand);
+}
+
+.pivot-tab__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 0.35rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-tertiary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.pivot-tab.is-active .pivot-tab__count {
+  background-color: var(--brand-subtle);
+  border-color: var(--brand-border);
+  color: var(--brand);
+}
+
+/* ==========================================================================
+ * Category Sections
+ * ========================================================================== */
+
+.category-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 2.25rem;
+}
+
+.category-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.category-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.category-header__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.category-header__title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+}
+
+.category-header__count {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 0.1rem 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.category-header__desc {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  max-width: 78ch;
+}
+
+/* ==========================================================================
  * Cards Grid (Microsoft Learn / Fluent Card Style)
  * ========================================================================== */
 
@@ -592,6 +733,45 @@ body {
   color: var(--brand);
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+.card__types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.type-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default);
+  background-color: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.type-badge--cli {
+  color: var(--status-info-fg);
+  background-color: var(--status-info-bg);
+  border-color: var(--status-info-bd);
+}
+
+.type-badge--vite-plugin,
+.type-badge--plugin {
+  color: var(--status-success-fg);
+  background-color: var(--status-success-bg);
+  border-color: var(--status-success-bd);
+}
+
+.type-badge--vscode-extension,
+.type-badge--extension {
+  color: var(--status-warn-fg);
+  background-color: var(--status-warn-bg);
+  border-color: var(--status-warn-bd);
 }
 
 .card__desc {
@@ -762,5 +942,14 @@ body {
   .toolbar__selects,
   .select {
     width: 100%;
+  }
+
+  .pivot-bar {
+    gap: 0.15rem;
+  }
+
+  .pivot-tab {
+    padding: 0 0.65rem;
+    font-size: 0.82rem;
   }
 }

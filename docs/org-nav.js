@@ -4,42 +4,61 @@
   const REPOS_JSON_URL = 'https://devtoolscli.github.io/.github/repos.json';
   const ORG_GITHUB_URL = 'https://github.com/DevToolsCli';
 
+  const DEFAULT_CATEGORY = {
+    id: 'other',
+    label: 'Otras herramientas',
+    order: 99,
+  };
+
   const FALLBACK_TOOLS = [
     {
-      name: 'auto-openapi',
-      description: 'Clientes OpenAPI tipados en node_modules/@api y plugin de Vite.',
-      pagesUrl: 'https://devtoolscli.github.io/auto-openapi/',
-      htmlUrl: 'https://github.com/DevToolsCli/auto-openapi',
-    },
-    {
-      name: 'lit-nx-devlayer',
-      description: 'CLI y scaffolding Nx + Lit + Vite con TUI, skills y extensión VS Code.',
-      pagesUrl: 'https://devtoolscli.github.io/lit-nx-devlayer/',
-      htmlUrl: 'https://github.com/DevToolsCli/lit-nx-devlayer',
+      name: 'vite-mock-api',
+      description: 'Plugin de Vite para mocks OpenAPI 3.x con JWT, cookies HttpOnly y CRUD.',
+      pagesUrl: 'https://devtoolscli.github.io/vite-mock-api/',
+      htmlUrl: 'https://github.com/DevToolsCli/vite-mock-api',
+      category: { id: 'plugins', label: 'Plugins de Vite', order: 1 },
     },
     {
       name: 'demo-api-vite',
       description: 'Plugin de Vite para conectar --mode demo a ApiHub wake-on-request.',
       pagesUrl: 'https://devtoolscli.github.io/demo-api-vite/',
       htmlUrl: 'https://github.com/DevToolsCli/demo-api-vite',
-    },
-    {
-      name: 'vite-mock-api',
-      description: 'Plugin de Vite para mocks OpenAPI 3.x con JWT, cookies HttpOnly y CRUD.',
-      pagesUrl: 'https://devtoolscli.github.io/vite-mock-api/',
-      htmlUrl: 'https://github.com/DevToolsCli/vite-mock-api',
+      category: { id: 'plugins', label: 'Plugins de Vite', order: 1 },
     },
     {
       name: 'viteWebLog',
       description: 'Reenvía logs y errores del navegador directo a la terminal de Vite.',
       pagesUrl: 'https://devtoolscli.github.io/viteWebLog/',
       htmlUrl: 'https://github.com/DevToolsCli/viteWebLog',
+      category: { id: 'plugins', label: 'Plugins de Vite', order: 1 },
     },
     {
       name: 'repos',
       description: 'CLI multi-repositorio, ramas, commits, PRs y focus con TUI compacta.',
       pagesUrl: 'https://devtoolscli.github.io/repos/',
       htmlUrl: 'https://github.com/DevToolsCli/repos',
+      category: { id: 'tools-with-extensions', label: 'Herramientas con extensión', order: 2 },
+    },
+    {
+      name: 'lit-nx-devlayer',
+      description: 'CLI y scaffolding Nx + Lit + Vite con TUI, skills y extensión VS Code.',
+      pagesUrl: 'https://devtoolscli.github.io/lit-nx-devlayer/',
+      htmlUrl: 'https://github.com/DevToolsCli/lit-nx-devlayer',
+      category: { id: 'tools-with-extensions', label: 'Herramientas con extensión', order: 2 },
+    },
+    {
+      name: 'auto-openapi',
+      description: 'Clientes OpenAPI tipados en node_modules/@api, plugin Vite y extensión VS Code.',
+      pagesUrl: 'https://devtoolscli.github.io/auto-openapi/',
+      htmlUrl: 'https://github.com/DevToolsCli/auto-openapi',
+      category: { id: 'tools-with-extensions', label: 'Herramientas con extensión', order: 2 },
+    },
+    {
+      name: 'lit-template-dx',
+      description: 'Extensión VS Code para templates Lit inline (lit.html, css, Emmet y preview).',
+      pagesUrl: 'https://devtoolscli.github.io/lit-template-dx/',
+      htmlUrl: 'https://github.com/DevToolsCli/lit-template-dx',
+      category: { id: 'extensions', label: 'Extensiones de VS Code', order: 3 },
     },
   ];
 
@@ -212,7 +231,7 @@
       position: absolute;
       top: calc(100% + 6px);
       right: 0;
-      width: 320px;
+      width: 330px;
       max-width: calc(100vw - 24px);
       background: var(--dt-panel-bg);
       border: 1px solid var(--dt-panel-border);
@@ -242,8 +261,25 @@
       list-style: none;
       margin: 0;
       padding: 0;
-      max-height: 320px;
+      max-height: 360px;
       overflow-y: auto;
+    }
+
+    .dt-org__group-label {
+      padding: 8px 9px 3px;
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--dt-muted);
+      border-top: 1px solid var(--dt-border);
+      margin-top: 4px;
+    }
+
+    .dt-org__group-label:first-child {
+      border-top: 0;
+      margin-top: 0;
+      padding-top: 4px;
     }
 
     .dt-org__item-link {
@@ -365,49 +401,86 @@
     return tool.pagesUrl || tool.homepage || tool.htmlUrl;
   }
 
+  function groupToolsByCategory(tools) {
+    const groups = new Map();
+
+    for (const tool of tools) {
+      const cat = tool.category && typeof tool.category === 'object'
+        ? {
+            id: String(tool.category.id || DEFAULT_CATEGORY.id),
+            label: String(tool.category.label || DEFAULT_CATEGORY.label),
+            order: Number.isFinite(Number(tool.category.order))
+              ? Number(tool.category.order)
+              : DEFAULT_CATEGORY.order,
+          }
+        : { ...DEFAULT_CATEGORY };
+
+      const existing = groups.get(cat.id);
+      if (!existing) {
+        groups.set(cat.id, { ...cat, tools: [tool] });
+      } else {
+        existing.tools.push(tool);
+        if (cat.order < existing.order) existing.order = cat.order;
+      }
+    }
+
+    return Array.from(groups.values()).sort(
+      (a, b) => a.order - b.order || a.label.localeCompare(b.label, 'es')
+    );
+  }
+
   function renderToolItems(listEl, tools, currentRepo) {
     listEl.innerHTML = '';
     const fragment = document.createDocumentFragment();
+    const groups = groupToolsByCategory(tools);
 
-    for (const tool of tools) {
-      const url = resolveToolUrl(tool);
-      if (!url) continue;
+    for (const group of groups) {
+      const groupHeading = document.createElement('li');
+      groupHeading.className = 'dt-org__group-label';
+      groupHeading.setAttribute('role', 'presentation');
+      groupHeading.textContent = group.label;
+      fragment.appendChild(groupHeading);
 
-      const li = document.createElement('li');
-      const link = document.createElement('a');
-      link.className = 'dt-org__item-link';
-      link.href = url;
+      for (const tool of group.tools) {
+        const url = resolveToolUrl(tool);
+        if (!url) continue;
 
-      const isCurrent =
-        Boolean(currentRepo) &&
-        String(tool.name).toLowerCase() === currentRepo.toLowerCase();
+        const li = document.createElement('li');
+        const link = document.createElement('a');
+        link.className = 'dt-org__item-link';
+        link.href = url;
 
-      if (isCurrent) {
-        link.setAttribute('aria-current', 'page');
+        const isCurrent =
+          Boolean(currentRepo) &&
+          String(tool.name).toLowerCase() === currentRepo.toLowerCase();
+
+        if (isCurrent) {
+          link.setAttribute('aria-current', 'page');
+        }
+
+        const top = document.createElement('div');
+        top.className = 'dt-org__item-top';
+
+        const name = document.createElement('span');
+        name.className = 'dt-org__item-name';
+        name.textContent = tool.name;
+        top.appendChild(name);
+
+        if (isCurrent) {
+          const badge = document.createElement('span');
+          badge.className = 'dt-org__badge';
+          badge.textContent = 'Actual';
+          top.appendChild(badge);
+        }
+
+        const desc = document.createElement('span');
+        desc.className = 'dt-org__item-desc';
+        desc.textContent = tool.description || 'Herramienta de DevToolsCli.';
+
+        link.append(top, desc);
+        li.appendChild(link);
+        fragment.appendChild(li);
       }
-
-      const top = document.createElement('div');
-      top.className = 'dt-org__item-top';
-
-      const name = document.createElement('span');
-      name.className = 'dt-org__item-name';
-      name.textContent = tool.name;
-      top.appendChild(name);
-
-      if (isCurrent) {
-        const badge = document.createElement('span');
-        badge.className = 'dt-org__badge';
-        badge.textContent = 'Actual';
-        top.appendChild(badge);
-      }
-
-      const desc = document.createElement('span');
-      desc.className = 'dt-org__item-desc';
-      desc.textContent = tool.description || 'Herramienta de DevToolsCli.';
-
-      link.append(top, desc);
-      li.appendChild(link);
-      fragment.appendChild(li);
     }
 
     listEl.appendChild(fragment);

@@ -1,85 +1,31 @@
 {
   "org": "DevToolsCli",
-  "generatedAt": "2026-12-22T00:02:03.871Z",
+  "generatedAt": "2026-12-22T05:08:07.945Z",
   "count": 7,
+  "categories": [
+    {
+      "id": "plugins",
+      "label": "Plugins de Vite",
+      "description": "Plugins que se agregan directamente a tu vite.config.ts, sin CLI ni extensión.",
+      "order": 1,
+      "count": 3
+    },
+    {
+      "id": "tools-with-extensions",
+      "label": "Herramientas con extensión",
+      "description": "Utilidades CLI para terminal y proyecto que además incluyen extensión acompañante para VS Code.",
+      "order": 2,
+      "count": 3
+    },
+    {
+      "id": "extensions",
+      "label": "Extensiones de VS Code",
+      "description": "Extensiones independientes que solo se instalan en el editor.",
+      "order": 3,
+      "count": 1
+    }
+  ],
   "repos": [
-    {
-      "id": 1490546903,
-      "name": "auto-openapi",
-      "description": "Automatic OpenAPI fetcher, merger, Orval fetch client generator into node_modules/@api, and Vite plugin/config injector",
-      "htmlUrl": "https://github.com/DevToolsCli/auto-openapi",
-      "homepage": "https://devtoolscli.github.io/auto-openapi/",
-      "hasPages": true,
-      "pagesUrl": "https://devtoolscli.github.io/auto-openapi/",
-      "language": "TypeScript",
-      "topics": [
-        "api-client",
-        "codegen",
-        "devtools",
-        "fetch",
-        "openapi",
-        "orval",
-        "typescript",
-        "vite",
-        "vite-plugin"
-      ],
-      "stars": 0,
-      "forks": 0,
-      "pushedAt": "2026-12-21T22:41:55Z",
-      "license": "MIT"
-    },
-    {
-      "id": 1485456736,
-      "name": "repos",
-      "description": "Self-contained multi-repo & branch/PR CLI with compact Ink TUI and full non-TTY support.",
-      "htmlUrl": "https://github.com/DevToolsCli/repos",
-      "homepage": "https://devtoolscli.github.io/repos/",
-      "hasPages": true,
-      "pagesUrl": "https://devtoolscli.github.io/repos/",
-      "language": "TypeScript",
-      "topics": [],
-      "stars": 1,
-      "forks": 0,
-      "pushedAt": "2026-12-21T04:53:52Z",
-      "license": null
-    },
-    {
-      "id": 1490676848,
-      "name": "lit-nx-devlayer",
-      "description": "Nx + Lit + Vite scaffolding CLI with Ink TUI, non-TTY JSON mode, skills catalog, and VS Code extension",
-      "htmlUrl": "https://github.com/DevToolsCli/lit-nx-devlayer",
-      "homepage": "https://devtoolscli.github.io/lit-nx-devlayer/",
-      "hasPages": true,
-      "pagesUrl": "https://devtoolscli.github.io/lit-nx-devlayer/",
-      "language": "TypeScript",
-      "topics": [],
-      "stars": 0,
-      "forks": 0,
-      "pushedAt": "2026-12-21T04:51:40Z",
-      "license": "MIT"
-    },
-    {
-      "id": 1501453805,
-      "name": "lit-template-dx",
-      "description": "VS Code extension for Lit inline templates (lit.html, html, css, unsafe*): syntax colors, HTML5 + Emmet, Auto Close/Rename Tag, bidirectional .ts ↔ .css?inline, decorators, lifecycle, TODO highlight, and dyslexia-friendly typo assist.",
-      "htmlUrl": "https://github.com/DevToolsCli/lit-template-dx",
-      "homepage": "https://devtoolscli.github.io/lit-template-dx/",
-      "hasPages": true,
-      "pagesUrl": "https://devtoolscli.github.io/lit-template-dx/",
-      "language": "TypeScript",
-      "topics": [
-        "devtools",
-        "lit",
-        "lit-html",
-        "typescript",
-        "vscode-extension",
-        "web-components"
-      ],
-      "stars": 0,
-      "forks": 0,
-      "pushedAt": "2026-12-18T03:53:21Z",
-      "license": "MIT"
-    },
     {
       "id": 1490323925,
       "name": "viteWebLog",
@@ -100,33 +46,18 @@
         "vite-plugin",
         "websocket"
       ],
-      "stars": 0,
-      "forks": 0,
-      "pushedAt": "2026-12-10T15:06:38Z",
-      "license": "MIT"
-    },
-    {
-      "id": 1490582278,
-      "name": "vite-mock-api",
-      "description": "Lightweight zero-dependency Vite plugin for OpenAPI mocks with declarative JWT auth, real HttpOnly cookies, in-memory CRUD, errors, headers, and scenarios under --mode mock",
-      "htmlUrl": "https://github.com/DevToolsCli/vite-mock-api",
-      "homepage": "https://devtoolscli.github.io/vite-mock-api/",
-      "hasPages": true,
-      "pagesUrl": "https://devtoolscli.github.io/vite-mock-api/",
-      "language": "TypeScript",
-      "topics": [
-        "devtools",
-        "http-only",
-        "jwt",
-        "mock-api",
-        "openapi",
-        "typescript",
-        "vite",
+      "category": {
+        "id": "plugins",
+        "label": "Plugins de Vite",
+        "description": "Plugins que se agregan directamente a tu vite.config.ts, sin CLI ni extensión.",
+        "order": 1
+      },
+      "types": [
         "vite-plugin"
       ],
       "stars": 0,
       "forks": 0,
-      "pushedAt": "2026-12-10T15:06:37Z",
+      "pushedAt": "2026-12-22T05:07:47Z",
       "license": "MIT"
     },
     {
@@ -149,9 +80,168 @@
         "vite-plugin",
         "wake-on-request"
       ],
+      "category": {
+        "id": "plugins",
+        "label": "Plugins de Vite",
+        "description": "Plugins que se agregan directamente a tu vite.config.ts, sin CLI ni extensión.",
+        "order": 1
+      },
+      "types": [
+        "vite-plugin"
+      ],
       "stars": 0,
       "forks": 0,
-      "pushedAt": "2026-12-10T15:06:30Z",
+      "pushedAt": "2026-12-22T05:07:45Z",
+      "license": "MIT"
+    },
+    {
+      "id": 1490582278,
+      "name": "vite-mock-api",
+      "description": "Lightweight zero-dependency Vite plugin for OpenAPI mocks with declarative JWT auth, real HttpOnly cookies, in-memory CRUD, errors, headers, and scenarios under --mode mock",
+      "htmlUrl": "https://github.com/DevToolsCli/vite-mock-api",
+      "homepage": "https://devtoolscli.github.io/vite-mock-api/",
+      "hasPages": true,
+      "pagesUrl": "https://devtoolscli.github.io/vite-mock-api/",
+      "language": "TypeScript",
+      "topics": [
+        "devtools",
+        "http-only",
+        "jwt",
+        "mock-api",
+        "openapi",
+        "typescript",
+        "vite",
+        "vite-plugin"
+      ],
+      "category": {
+        "id": "plugins",
+        "label": "Plugins de Vite",
+        "description": "Plugins que se agregan directamente a tu vite.config.ts, sin CLI ni extensión.",
+        "order": 1
+      },
+      "types": [
+        "vite-plugin"
+      ],
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-12-22T05:07:43Z",
+      "license": "MIT"
+    },
+    {
+      "id": 1490546903,
+      "name": "auto-openapi",
+      "description": "Automatic OpenAPI fetcher, merger, Orval fetch client generator into node_modules/@api, and Vite plugin/config injector",
+      "htmlUrl": "https://github.com/DevToolsCli/auto-openapi",
+      "homepage": "https://devtoolscli.github.io/auto-openapi/",
+      "hasPages": true,
+      "pagesUrl": "https://devtoolscli.github.io/auto-openapi/",
+      "language": "TypeScript",
+      "topics": [
+        "api-client",
+        "codegen",
+        "devtools",
+        "fetch",
+        "openapi",
+        "orval",
+        "typescript",
+        "vite",
+        "vite-plugin"
+      ],
+      "category": {
+        "id": "tools-with-extensions",
+        "label": "Herramientas con extensión",
+        "description": "Utilidades CLI para terminal y proyecto que además incluyen extensión acompañante para VS Code.",
+        "order": 2
+      },
+      "types": [
+        "cli",
+        "vite-plugin",
+        "vscode-extension"
+      ],
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-12-22T05:07:53Z",
+      "license": "MIT"
+    },
+    {
+      "id": 1490676848,
+      "name": "lit-nx-devlayer",
+      "description": "Nx + Lit + Vite scaffolding CLI with Ink TUI, non-TTY JSON mode, skills catalog, and VS Code extension",
+      "htmlUrl": "https://github.com/DevToolsCli/lit-nx-devlayer",
+      "homepage": "https://devtoolscli.github.io/lit-nx-devlayer/",
+      "hasPages": true,
+      "pagesUrl": "https://devtoolscli.github.io/lit-nx-devlayer/",
+      "language": "TypeScript",
+      "topics": [],
+      "category": {
+        "id": "tools-with-extensions",
+        "label": "Herramientas con extensión",
+        "description": "Utilidades CLI para terminal y proyecto que además incluyen extensión acompañante para VS Code.",
+        "order": 2
+      },
+      "types": [
+        "cli",
+        "vscode-extension"
+      ],
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-12-22T05:07:51Z",
+      "license": "MIT"
+    },
+    {
+      "id": 1485456736,
+      "name": "repos",
+      "description": "Self-contained multi-repo & branch/PR CLI with compact Ink TUI and full non-TTY support.",
+      "htmlUrl": "https://github.com/DevToolsCli/repos",
+      "homepage": "https://devtoolscli.github.io/repos/",
+      "hasPages": true,
+      "pagesUrl": "https://devtoolscli.github.io/repos/",
+      "language": "TypeScript",
+      "topics": [],
+      "category": {
+        "id": "tools-with-extensions",
+        "label": "Herramientas con extensión",
+        "description": "Utilidades CLI para terminal y proyecto que además incluyen extensión acompañante para VS Code.",
+        "order": 2
+      },
+      "types": [
+        "cli",
+        "vscode-extension"
+      ],
+      "stars": 1,
+      "forks": 0,
+      "pushedAt": "2026-12-22T05:07:49Z",
+      "license": null
+    },
+    {
+      "id": 1501453805,
+      "name": "lit-template-dx",
+      "description": "VS Code extension for Lit inline templates (lit.html, html, css, unsafe*): syntax colors, HTML5 + Emmet, Auto Close/Rename Tag, bidirectional .ts ↔ .css?inline, decorators, lifecycle, TODO highlight, and dyslexia-friendly typo assist.",
+      "htmlUrl": "https://github.com/DevToolsCli/lit-template-dx",
+      "homepage": "https://devtoolscli.github.io/lit-template-dx/",
+      "hasPages": true,
+      "pagesUrl": "https://devtoolscli.github.io/lit-template-dx/",
+      "language": "TypeScript",
+      "topics": [
+        "devtools",
+        "lit",
+        "lit-html",
+        "typescript",
+        "vscode-extension",
+        "web-components"
+      ],
+      "category": {
+        "id": "extensions",
+        "label": "Extensiones de VS Code",
+        "description": "Extensiones independientes que solo se instalan en el editor.",
+        "order": 3
+      },
+      "types": [
+        "vscode-extension"
+      ],
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-12-22T05:07:54Z",
       "license": "MIT"
     }
   ]
