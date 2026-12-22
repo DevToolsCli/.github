@@ -1,6 +1,6 @@
 {
   "org": "DevToolsCli",
-  "generatedAt": "2026-12-22T05:08:07.945Z",
+  "generatedAt": "2026-12-22T13:28:23.380Z",
   "count": 7,
   "categories": [
     {
@@ -208,7 +208,7 @@
         "cli",
         "vscode-extension"
       ],
-      "stars": 1,
+      "stars": 2,
       "forks": 0,
       "pushedAt": "2026-12-22T05:07:49Z",
       "license": null
